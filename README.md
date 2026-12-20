@@ -2,180 +2,142 @@
 
 A production-oriented Inventory and Order Management REST API built with Laravel 12 and PHP 8.3+.
 
-The project focuses on practical backend engineering principles, including modular architecture, database design, inventory consistency, concurrency control, secure API development, and reliable order processing.
+The project is developed as a practical backend engineering exercise, with an emphasis on correctness, maintainability, and production-oriented implementation.
 
-> **Project Status:** Active Development
+> **Project Status:** Active Development — foundation and architecture decisions are being finalized before module implementation.
 
-## Project Goals
+## V1 Scope
 
-The goal is to build a maintainable and scalable backend system that manages products, warehouses, inventory, orders, and payments while applying real-world backend engineering practices.
+The system serves a **single company with multiple warehouses**. It supports registered customers, guest checkout, employee accounts, product catalog management, inventory operations, orders, payments, returns, notifications, and reporting.
 
-This project is also a practical learning journey focused on understanding architectural decisions, implementation trade-offs, and production readiness.
-
-## Technology Stack
-
-### Current
-
-- PHP 8.3+
-- Laravel 12
-- Composer
-- Git & GitHub
-- PHPUnit
-
-### Planned
-
-- MySQL 8
-- Redis
-- Laravel Sanctum
-- Docker & Docker Compose
-- Postman
-
-## Architecture
-
-The application follows a **Modular Monolith** architecture.
-
-Each business module is organized around its own responsibilities, keeping the codebase structured and maintainable without introducing unnecessary complexity.
-
-The architecture aims to provide:
-
-- Clear separation of business responsibilities.
-- Maintainable module boundaries.
-- Reusable and testable business logic.
-- Consistent database operations.
-- Room for future growth without premature microservices adoption.
-
-## Core Modules
-
-The system is planned to include the following modules:
+### Core Modules
 
 | Module | Responsibility |
 |---|---|
-| Authentication & Authorization | API authentication and access control |
-| Users & Roles | User management and role-based permissions |
-| Products & Categories | Product catalog management |
-| Warehouses & Inventory | Warehouse management and stock tracking |
-| Orders & Order Items | Order creation and lifecycle management |
-| Payments | Payment processing and gateway integration |
-| Notifications & Queues | Asynchronous notifications and background jobs |
-| Reports & Analytics | Inventory and order reporting |
+| Authentication | Login, registration, email verification, password lifecycle, Sanctum tokens |
+| Users & Access Control | Customer and employee accounts, roles, permissions, profiles, addresses |
+| Catalog | Products, categories, and catalog data |
+| Warehouses | Warehouse records, employee assignments, location data |
+| Inventory | Stock balances, reservations, movements, transfers, stock condition |
+| Orders | Guest and registered checkout, order lifecycle, shipments, cancellations |
+| Payments | Cash on Delivery, online payments, payment attempts, collections, refunds |
+| Returns | Manually approved returns, inspection, inventory disposition, refund coordination |
+| Notifications | Email and queued notifications |
+| Reports | Inventory, order, and operational reporting |
 
-## Engineering Focus
+## Technology Stack
 
-The project emphasizes practical implementation of:
+- PHP 8.3+
+- Laravel 12
+- MySQL 8
+- Redis
+- Laravel Sanctum
+- PHPUnit
+- Docker & Docker Compose
+- Git & GitHub
 
-- Database normalization and indexing.
-- Transactions and data consistency.
-- Row-level locking and concurrency control.
-- Deadlock handling and transaction retries.
-- Idempotent API operations.
-- Secure payment processing and webhook handling.
-- Queues and asynchronous processing.
-- Transactional Outbox Pattern.
-- RESTful API design and consistent error handling.
-- Automated testing and query optimization.
+Infrastructure components will be introduced incrementally.
+
+## Architecture
+
+The application follows a **Modular Monolith** architecture. Each module owns its business rules and data responsibilities. Modules interact through explicit application services and events where appropriate.
+
+Critical workflows remain synchronous and transactional when atomicity is required. Non-critical work, such as notifications, is dispatched after a successful database commit.
+
+Microservices and multi-tenancy are out of scope for V1.
+
+See:
+- [Architecture Overview](docs/architecture/overview.md)
+- [Module Boundaries](docs/architecture/module-boundaries.md)
+- [Business Rules](docs/architecture/business-rules.md)
+- [Architecture Decisions](docs/decisions/)
+
+## Key Engineering Concerns
+
+- Normalized relational schema, constraints, and indexing.
+- Transactions, row-level locking, and concurrency control.
+- Safe stock reservation and inventory movement history.
+- Idempotent order and payment operations.
+- Secure payment gateway webhooks and refund handling.
+- Partial shipments, cancellations, and returns.
+- Queues, after-commit dispatch, and reliable event processing.
+- Authorization, auditability, validation, and automated tests.
+- Query efficiency and API consistency.
 
 ## Project Structure
 
-The application uses a module-oriented structure inside Laravel's `app` directory.
+Business modules live under `app/Modules`. Each module receives only the components needed by its use cases; unnecessary layers are avoided.
 
 ```text
 app/
 └── Modules/
     ├── Users/
-    │   ├── Models/
-    │   ├── Services/
-    │   ├── Actions/
-    │   └── ...
-    ├── Products/
+    ├── Catalog/
     ├── Warehouses/
     ├── Inventory/
     ├── Orders/
     ├── Payments/
-    └── ...
+    ├── Returns/
+    ├── Notifications/
+    └── Reports/
 ```
 
-Modules will be introduced incrementally as their functionality is implemented. The structure may evolve as the project grows.
-
-## Getting Started
+## Local Development
 
 ### Requirements
 
 - PHP 8.3+
 - Composer
-- A supported database configured in the environment
+- MySQL 8 (planned local infrastructure)
+- Redis (planned local infrastructure)
 
 ### Installation
 
-Clone the repository:
-
 ```bash
 git clone https://github.com/ALI2ALHMWI/inventory-management-api.git
-
 cd inventory-management-api
-```
-
-Install dependencies:
-
-```bash
 composer install
-```
-
-Create your environment file:
-
-```bash
 cp .env.example .env
-```
-
-Generate the application key:
-
-```bash
 php artisan key:generate
 ```
 
-Configure your database credentials in `.env`, then run:
+Configure the database and cache/queue settings in `.env`, then run:
 
 ```bash
 php artisan migrate
-```
-
-Start the development server:
-
-```bash
 php artisan serve
 ```
 
-Run the test suite:
+Run tests:
 
 ```bash
 php artisan test
 ```
 
+> The Docker-based MySQL and Redis development environment is part of the upcoming setup work. The commands above describe the Laravel application setup and may require environment configuration to match the current local stage.
+
 ## Development Roadmap
 
-- [x] Laravel 12 project initialization.
-- [x] PHP 8.3 development environment setup.
-- [x] Git repository initialization.
-- [x] GitHub repository setup.
-- [x] Initial Users module structure.
-- [ ] Project architecture documentation.
-- [ ] Database schema design.
-- [ ] MySQL and Redis integration.
-- [ ] Docker development environment.
-- [ ] Authentication and authorization.
-- [ ] Product and category management.
-- [ ] Warehouse and inventory management.
-- [ ] Order management.
-- [ ] Payment integration.
-- [ ] Notifications and background processing.
-- [ ] Reporting and analytics.
-- [ ] Production readiness and performance optimization.
+- [x] Initialize Laravel 12 and PHP 8.3 project.
+- [x] Initialize Git and GitHub repository.
+- [x] Establish initial module-oriented application structure.
+- [x] Document initial architecture and V1 business decisions.
+- [ ] Design and implement the initial database schema.
+- [ ] Add Docker Compose with MySQL 8 and Redis.
+- [ ] Implement authentication and authorization.
+- [ ] Implement catalog and warehouse management.
+- [ ] Implement inventory, reservations, and transfers.
+- [ ] Implement orders, shipments, and cancellations.
+- [ ] Implement payments, collections, and refunds.
+- [ ] Implement returns.
+- [ ] Add notifications, queues, and reporting.
+- [ ] Expand automated tests and production-readiness work.
+- [ ] Add CI/CD and deployment documentation.
 
 ## Testing
 
-The project uses PHPUnit through Laravel's testing framework.
-
-Automated tests will be expanded alongside each module to cover business rules, API behavior, edge cases, and data consistency.
+PHPUnit is used through Laravel's testing framework. Tests will be added alongside each module and cover business rules, API behavior, authorization, edge cases, and data consistency.
 
 ## License
 
-This project is currently under development. A license will be added when the project's distribution terms are finalized.
+No license has been selected yet.
