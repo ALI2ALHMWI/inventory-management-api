@@ -2,106 +2,84 @@
 
 ## 1. Architectural Style
 
-The application follows a **Modular Monolith** architecture.
+The application follows a **Modular Monolith** architecture: one Laravel application, one deployable unit, and clearly defined business modules.
 
-All modules run within a single Laravel application and share the same deployment environment. However, each module has clearly defined responsibilities and owns its business logic.
+The system is designed for a single company operating multiple warehouses. Multi-tenancy and microservices are outside V1 scope.
 
-The goal is to maintain a modular and maintainable codebase without introducing the operational complexity of microservices.
+## 2. Business Modules
 
-## 2. High-Level Structure
-
-The application is organized into business modules under `app/Modules`.
-
-Each module may contain:
-
-- Models
-- Controllers
-- Requests
-- Resources
-- Services
-- Actions
-- Events
-- Listeners
-
-These components will be introduced based on actual requirements rather than creating every possible layer in advance.
-
-## 3. Business Modules
-
-| Module | Responsibility |
+| Module | Ownership |
 |---|---|
-| Users | User accounts and profile management |
-| Roles & Permissions | Access control and authorization |
-| Products | Product catalog and categories |
-| Warehouses | Warehouse management |
-| Inventory | Stock levels and inventory movements |
-| Orders | Order lifecycle and order items |
-| Payments | Payment processing and gateway integration |
-| Notifications | Notifications and background processing |
-| Reports | Reporting and analytics |
+| Authentication | Registration, login, verification, password lifecycle, API tokens |
+| Users & Access Control | User profiles, employee/customer account lifecycle, roles, permissions, invitations, customer addresses |
+| Catalog | Products, categories, and catalog rules |
+| Warehouses | Warehouse records, location data, employee-to-warehouse assignments |
+| Inventory | Stock balances, reservations, movements, transfers, and stock condition |
+| Orders | Checkout, order items, order lifecycle, shipments, cancellations |
+| Payments | Payment attempts, gateway integration, COD collections, payment state, refunds |
+| Returns | Return requests, manual approval, receipt, inspection, disposition workflow |
+| Notifications | Notification delivery and queued notification work |
+| Reports | Operational and analytical read models/reports |
 
-## 4. Module Ownership
+Each module owns its business rules and is the authoritative place for changes to its data.
 
-Each module is responsible for its own business rules and data.
+## 3. Module Structure
 
-For example:
+Modules live under `app/Modules`. Components such as Models, Controllers, Requests, Resources, Services, Actions, Events, and Listeners are introduced when a use case needs them. The project does not require every module to have every layer.
 
-- Products owns product information and categories.
-- Warehouses owns warehouse information.
-- Inventory owns stock quantities and inventory movements.
-- Orders owns order records and order items.
-- Payments owns payment records and payment lifecycle.
+HTTP controllers should remain thin: validate through Form Requests, authorize through Policies/Gates, delegate use cases to the owning module, and return API Resources or consistent responses.
 
-A module should not directly modify another module's data without going through an explicitly defined interaction boundary.
+## 4. Module Ownership and Collaboration
 
-## 5. Module Communication
+A module must not casually update another module's tables or bypass its business rules.
 
-Modules may communicate through:
+Cross-module workflows use explicit application services or other documented boundaries. A database transaction may span modules when required to guarantee atomic business behavior; this does not transfer data ownership.
 
-- Direct method calls for synchronous operations that require an immediate result.
-- Events and listeners for decoupled reactions to business events.
-- Queued jobs for asynchronous operations.
+Examples:
+- Orders requests Inventory to select a warehouse and reserve stock.
+- Shipment execution coordinates Orders and Inventory so shipped quantities, reservations, stock balances, and movements remain consistent.
+- Returns coordinates with Inventory for inspected stock disposition and with Payments for approved refunds.
+- Notifications are dispatched after the transaction that produced the event commits.
 
-The communication mechanism depends on the business requirement.
+## 5. Consistency and Asynchronous Work
 
-Critical operations, such as inventory reservation during order placement, must preserve data consistency and should not be delegated to an asynchronous process without an explicit consistency strategy.
+Critical business operations execute synchronously when the caller needs an immediate, consistent result. Examples include order placement with stock reservation, shipment confirmation, and payment state transitions.
 
-## 6. API Layer
+Non-critical work, such as sending email, may run through Laravel Queues. Dispatch such work after the database transaction commits. A Transactional Outbox may be introduced where reliable publication across a database commit and external processing is required.
 
-The API layer is responsible for handling HTTP communication.
+## 6. Core Business Shape
 
-It includes:
-
-- Routes
-- Controllers
-- Form Requests
-- API Resources
-- Authentication and authorization middleware
-
-Controllers should remain lightweight and delegate business operations to the appropriate module.
+- A product can be stocked in multiple warehouses.
+- An order is fulfilled by exactly one warehouse in V1.
+- Warehouse selection considers distance and the ability to fulfill every item.
+- Orders support partial shipments and partial cancellation of quantities not yet shipped.
+- Returns are handled only through the Returns module and require manual approval.
+- Payments support Cash on Delivery and an online payment gateway.
+- Guest checkout is supported; guest orders retain immutable contact and shipping snapshots.
 
 ## 7. Infrastructure
 
-The application is planned to use:
+The target stack is:
+- MySQL 8 for relational persistence.
+- Redis for cache and queue infrastructure where appropriate.
+- Laravel Sanctum for API token authentication.
+- Laravel Queues and Scheduler for asynchronous and scheduled work.
+- Docker Compose for a reproducible development environment.
+- PHPUnit for automated testing.
 
-- MySQL for persistent relational data.
-- Redis for caching and queue infrastructure where appropriate.
-- Laravel Queues for asynchronous processing.
-- External payment gateways for payment operations.
-
-Infrastructure choices will be introduced incrementally as the project develops.
+Infrastructure is introduced incrementally and should not be represented as configured until it is actually added.
 
 ## 8. Architectural Principles
 
-1. Clear module ownership.
+1. Explicit ownership of business data and rules.
 2. High cohesion and controlled coupling.
-3. Explicit business responsibilities.
-4. Database consistency for critical operations.
-5. Testable business logic.
-6. Avoiding premature abstractions.
-7. Prefer simple solutions until complexity justifies additional architecture.
+3. Transactions for critical invariants.
+4. Authorization at the application boundary and within sensitive use cases.
+5. Auditable changes to important operational data.
+6. Tests alongside implementation.
+7. Avoid premature abstractions and unnecessary layers.
+8. Prefer a simple modular monolith until measurable needs justify another architecture.
 
 ## 9. Current Status
 
-The Laravel application has been initialized, the initial Users module structure has been introduced, and the project repository is available on GitHub.
-
-Module boundaries and implementation details will evolve as the system is developed.
+The Laravel application and initial repository are in place. Architecture and V1 business decisions are documented. Database schema and infrastructure implementation are the next steps.
