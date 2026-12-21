@@ -12,6 +12,16 @@ Owns customer and employee profiles, roles, permissions, employee invitations, c
 
 Customers may self-register. Employees are created or invited by an authorized manager; public employee registration is not supported.
 
+
+### User and Profile Data Model
+
+- The `users` table stores authentication identity and account-level state, including `status` and soft-deletion timestamp.
+- The optional `user_profiles` record is a one-to-one extension of a user, keyed by `user_id` as both its primary key and foreign key.
+- Profile fields in V1 are `phone` (nullable, not used for login or SMS verification) and `avatar_path` (nullable; stores a Laravel Storage path, not the image binary).
+- A user may exist without a profile row; the profile is created when profile data is first stored.
+- Soft-deleting a user does not delete the related profile row. A physical user deletion cascades to the profile through the foreign key.
+- Profile updates must not change historical order contact or shipping snapshots.
+
 ## Catalog Module
 
 Owns products, categories, SKUs, and catalog-related business rules.
