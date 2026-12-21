@@ -12,7 +12,7 @@ This document records the agreed business behavior for the first version. Detail
 - Account status is separate from email verification: `active`, `inactive`, or `suspended`. Inactive and suspended users cannot use the API; status changes are audited and all existing tokens are revoked when access is disabled.
 - Customers can have optional editable phone numbers. Phone numbers are not used for login or SMS verification.
 - Customer profiles may have an optional avatar stored through Laravel Storage; only its path is stored in the database.
-- Customers may maintain multiple shipping addresses and select one default address. The first address becomes default automatically. Employees do not need customer shipping addresses.
+- Customers may maintain multiple shipping addresses and select one default address. The first address becomes default automatically. If the default address is deleted while other addresses remain, the oldest remaining address (by `created_at`, then `id`) automatically becomes the new default. Deletion and promotion must be atomic, with the owning user row locked during the operation. Employees do not need customer shipping addresses.
 - Orders store immutable contact and shipping snapshots. Later edits to profiles or saved addresses do not alter historical orders.
 - Guest checkout stores contact/shipping details on the order and does not create a customer address record.
 - A guest order may be claimed once by a registered account only after its email is verified and matches the order email. Claiming must be concurrency-safe.
