@@ -22,6 +22,17 @@ Customers may self-register. Employees are created or invited by an authorized m
 - Soft-deleting a user does not delete the related profile row. A physical user deletion cascades to the profile through the foreign key.
 - Profile updates must not change historical order contact or shipping snapshots.
 
+### Customer Address Data Model
+
+- The `customer_addresses` table belongs to the Users module and references `users.id` through `user_id`.
+- A customer may own multiple saved addresses; employees do not use this table for shipping addresses.
+- Address fields include recipient/contact details, a two-character ISO 3166-1 alpha-2 country code, city/street details, optional region/building/apartment/postal code, and optional decimal latitude/longitude coordinates.
+- `is_default` marks the customer's default address. The database enforces at most one default address per user with a stored generated `default_user_id` column and a unique index. Non-default rows produce NULL in that generated column, allowing multiple non-default addresses.
+- The generated column is MySQL-specific. Application operations that create addresses or change the default must additionally use transactions and lock the owning user row to serialize concurrent changes.
+- Deleting a user physically cascades to their saved addresses; soft deletion does not physically remove them.
+- Saved-address edits/deletions must never mutate historical order shipping/contact snapshots.
+- The first-address auto-default behavior and default-address switching are business-logic responsibilities; the schema's default boolean alone does not implement them.
+
 ## Catalog Module
 
 Owns products, categories, SKUs, and catalog-related business rules.
