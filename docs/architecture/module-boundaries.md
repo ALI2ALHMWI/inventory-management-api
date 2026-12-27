@@ -12,7 +12,6 @@ Owns customer and employee profiles, roles, permissions, employee invitations, c
 
 Customers may self-register. Employees are created or invited by an authorized manager; public employee registration is not supported.
 
-
 ### User and Profile Data Model
 
 - The `users` table stores authentication identity and account-level state, including `status` and soft-deletion timestamp.
@@ -29,9 +28,14 @@ Customers may self-register. Employees are created or invited by an authorized m
 - Address fields include recipient/contact details, a two-character ISO 3166-1 alpha-2 country code, city/street details, optional region/building/apartment/postal code, and optional decimal latitude/longitude coordinates.
 - `is_default` marks the customer's default address. The database enforces at most one default address per user with a stored generated `default_user_id` column and a unique index. Non-default rows produce NULL in that generated column, allowing multiple non-default addresses.
 - The generated column is MySQL-specific. Application operations that create addresses or change the default must additionally use transactions and lock the owning user row to serialize concurrent changes.
+- Address creation uses the authenticated user's relationship to assign ownership; client-provided `user_id` is ignored. Only an explicit allowlist of address fields is accepted.
+- Address updates accept address-detail fields only; they cannot change `user_id` or `is_default`. Changing the default is handled by a dedicated operation.
+- Default-address switching and address deletion retrieve the target through the owning user's `addresses()` relationship to verify ownership.
+- The first address becomes default automatically. Creating a new address with the default flag replaces the previous default. Updating address details preserves the current default status.
+- Deleting a default address promotes the oldest remaining address, ordered by `created_at` and then `id`. Deleting the final address leaves the user without a default.
 - Deleting a user physically cascades to their saved addresses; soft deletion does not physically remove them.
 - Saved-address edits/deletions must never mutate historical order shipping/contact snapshots.
-- The first-address auto-default behavior and default-address switching are business-logic responsibilities; the schema's default boolean alone does not implement them.
+- Checkout selects the default address initially, but the customer may choose another saved address or provide a new destination. Guest checkout does not create a saved address record.
 
 ## Catalog Module
 
