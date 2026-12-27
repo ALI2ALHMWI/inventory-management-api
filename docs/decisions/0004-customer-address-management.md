@@ -11,8 +11,13 @@ Registered customers may need several delivery addresses. Orders must preserve t
 
 - Registered customers may create, update, and delete multiple saved addresses.
 - Each customer may designate one default address. The first saved address becomes the default automatically.
+- Creating another address as the requested default replaces the previous default. Creating a non-default address preserves the current default.
+- Changing the default address is a dedicated operation, separate from updating address details.
+- Updating address details must not change the address owner or its default status. The update operation accepts only an explicit allowlist of address-detail fields.
+- Creating an address accepts only explicitly allowed address fields. The owning user is derived from the authenticated user relationship, never from client-supplied ownership data. The requested default flag is handled by business logic.
 - When a customer's default address is deleted and other addresses remain, the oldest remaining address is promoted to default automatically. "Oldest" is determined by `created_at` ascending, with the smallest `id` as a deterministic tie-breaker.
-- Deleting a default address and promoting its replacement must happen in one database transaction. Application logic must lock the owning user row while enforcing the one-default-address invariant.
+- Address creation, default switching, and deletion/promotion must happen in database transactions. These operations lock the owning user row as a common synchronization point so concurrent changes for the same customer are serialized.
+- Address operations must retrieve the target address through the owning user's `addresses()` relationship to verify ownership.
 - Country is stored as an ISO 3166-1 alpha-2 code (for example, `SY` or `NL`), not as a localized display name.
 - Latitude and longitude are nullable `DECIMAL(10, 7)` values to retain fixed decimal precision.
 - MySQL enforces at most one default address per user through a stored generated nullable column derived from `user_id` and `is_default`, protected by a unique index.
@@ -28,4 +33,5 @@ Registered customers may need several delivery addresses. Orders must preserve t
 - Checkout must validate ownership of a selected saved address.
 - The one-default-address invariant is enforced by the database and must also be maintained safely by transactional application logic when creating the first address, changing the default address, or deleting the current default address.
 - The generated-column constraint is MySQL-specific and should be reconsidered if the database engine changes.
+- Validation must normalize and validate request booleans before passing them to the service; service methods are not a substitute for request validation.
 - Guest checkout remains independent of customer account creation.
