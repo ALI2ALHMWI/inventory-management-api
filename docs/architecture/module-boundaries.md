@@ -39,7 +39,36 @@ Customers may self-register. Employees are created or invited by an authorized m
 
 ## Catalog Module
 
-Owns products, categories, SKUs, and catalog-related business rules.
+Owns category hierarchy, product identity and catalog attributes, product pricing/cost, product images, and customer-facing catalog visibility rules.
+
+### Category Data Model and Rules
+
+- The `categories` table stores `parent_id` (nullable self-reference), `name`, globally unique `slug`, `is_active`, timestamps, and soft-delete timestamp.
+- Category hierarchy has no fixed depth limit. Category names are not unique.
+- Category slugs are generated from the name on creation, may be manually edited, and do not automatically change when the name changes. Slugs remain unique across soft-deleted categories.
+- Categories can be active or inactive independently; deactivating a parent does not automatically deactivate descendants.
+- A category may only be created or moved under an active, non-deleted parent. Self-parenting and cycles are prohibited.
+- Soft deletion and force deletion are blocked while any product or child category is associated, including soft-deleted records. Foreign keys use restrictive deletion.
+- Restore is allowed only if the parent, when present, exists and is active and non-deleted. Restoring a parent does not restore children automatically.
+- A product is customer-visible only if it and its complete category ancestor chain are active and non-deleted.
+
+### Product Data Model and Rules
+
+- The `products` table belongs to one category and stores `name`, globally unique `slug`, unique `sku`, nullable unique `barcode`, optional text `brand`, optional `description`, `price` DECIMAL(12,2), nullable `cost` DECIMAL(12,2), `status`, `is_featured`, optional SEO fields, timestamps, and soft-delete timestamp.
+- Product variants and tags are out of scope for V1. Products are sold by the piece and quantities are whole numbers.
+- Product status is limited to `draft`, `active`, and `inactive`, represented in PHP by a backed enum. Draft/inactive products may have zero price; active products require a price greater than zero. Price and cost cannot be negative.
+- Slugs are generated from product names on creation and may be manually edited; renaming does not regenerate them. Slugs, SKUs, and non-null barcodes remain unique across soft-deleted products. A changed SKU/barcode is released for reuse; no identifier-history table is used.
+- Brand is plain optional text; no separate brands table is included in V1. Price is USD only. Catalog does not own stock or availability; those belong to Inventory.
+- Catalog search fields are name, SKU, barcode, and brand. Filters include category, status, and featured state. Sort columns/directions must be allowlisted and results paginated.
+
+### Product Image Data Model and Rules
+
+- The `product_images` table belongs to a product and stores a Storage `path`, optional `alt_text`, `sort_order`, and `is_primary`.
+- A product may have zero or more images. When it has one or more images, exactly one must be primary.
+- A stored generated nullable `primary_product_id` with a unique index enforces at most one primary image per product. Application operations maintain the exactly-one rule when images exist.
+- On primary image deletion, the remaining image with the lowest `sort_order` (then lowest `id`) is promoted. Reordering and primary changes are transactional.
+- Soft-deleting a product preserves its image records/files. Force deletion removes image records and files after the database transaction commits; robust cleanup may use a queued job/outbox.
+- Force deletion must not bypass downstream Inventory or Orders references and erase required history.
 
 ## Warehouses Module
 
