@@ -4,7 +4,7 @@ A production-oriented Inventory and Order Management REST API built with Laravel
 
 The project is developed as a practical backend engineering exercise, with an emphasis on correctness, maintainability, and production-oriented implementation.
 
-> **Project Status:** Active Development — foundation and architecture decisions are being finalized before module implementation.
+> **Project Status:** Active Development — foundational Users and Catalog data models are being implemented and tested.
 
 ## V1 Scope
 
@@ -122,10 +122,12 @@ php artisan test
 - [x] Initialize Git and GitHub repository.
 - [x] Establish initial module-oriented application structure.
 - [x] Document initial architecture and V1 business decisions.
-- [ ] Design and implement the initial database schema.
+- [x] Design and implement initial Users and Catalog database tables.
+- [x] Implement and test Users profile/address and Catalog Eloquent models/relationships.
 - [ ] Add Docker Compose with MySQL 8 and Redis.
 - [ ] Implement authentication and authorization.
-- [ ] Implement catalog and warehouse management.
+- [ ] Implement Catalog business logic and APIs.
+- [ ] Implement warehouse management.
 - [ ] Implement inventory, reservations, and transfers.
 - [ ] Implement orders, shipments, and cancellations.
 - [ ] Implement payments, collections, and refunds.
@@ -136,7 +138,9 @@ php artisan test
 
 ## Testing
 
-PHPUnit is used through Laravel's testing framework. Tests will be added alongside each module and cover business rules, API behavior, authorization, edge cases, and data consistency.
+PHPUnit is used through Laravel's testing framework. Tests are added alongside each module and cover business rules, API behavior, authorization, edge cases, and data consistency.
+
+The current local test suite passes with 32 tests and 74 assertions. Pint is used for code style.
 
 ## License
 
