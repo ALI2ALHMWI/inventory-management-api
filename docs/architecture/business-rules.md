@@ -32,6 +32,45 @@ This document records the agreed business behavior for the first version. Detail
 - Warehouse assignments do not create per-warehouse permission overrides in V1.
 - Users cannot grant themselves roles or permissions.
 
+## Catalog
+
+### Categories
+
+- Categories support an unlimited-depth parent/child hierarchy. Each category has one optional parent and may have multiple children.
+- Category names are not unique. Category slugs are globally unique across active and soft-deleted categories.
+- A category slug is generated from its name on creation and may be edited manually. Changing the name does not automatically change the slug.
+- Categories may be active or inactive independently. Deactivating a parent does not automatically deactivate its descendants.
+- A child category may only be created or moved under a parent that is active and not soft-deleted. Self-parenting and hierarchy cycles are prohibited.
+- A category may be soft-deleted only when it has no associated products and no child categories. These checks include soft-deleted products and soft-deleted children.
+- Force deletion is subject to the same association restrictions. Database foreign keys use restrictive deletion behavior.
+- A soft-deleted category may be restored only when its parent (if any) exists, is active, and is not soft-deleted. Restoring a parent does not automatically restore its children.
+- A product is customer-visible only when the product itself is active and not soft-deleted, its category is active and not soft-deleted, and every ancestor category is active and not soft-deleted.
+
+### Products
+
+- Product variants and tags are out of scope for V1. Each product has one category and is sold by the piece; quantities are whole numbers.
+- A product has a globally unique slug, unique SKU, and optional unique barcode. These uniqueness rules include soft-deleted products. A released SKU/barcode after an edit may be reused; identifiers are not kept in a separate history table. Values become reusable after force deletion.
+- Product slugs are generated from the name on creation and may be edited manually. Renaming a product does not automatically change its slug.
+- Brand is stored as optional text; a separate brands table is not used in V1.
+- Products use one USD sale price and one optional cost. Price and cost use fixed-precision decimal storage; floating-point arithmetic must not be used for monetary calculations.
+- Price cannot be negative; cost, when present, cannot be negative. Draft and inactive products may have a zero price, but an active product must have a price greater than zero.
+- Product statuses are `draft`, `active`, and `inactive`. A PHP backed enum represents these values in application code.
+- Products may be featured. SEO metadata fields are optional.
+- Product stock and availability are not stored in the Catalog tables. Inventory owns stock balances and availability. A product may be active even when it has no stock.
+- Catalog search targets name, SKU, barcode, and brand. Filters include category, status, and featured state. Sorting uses an explicit allowlist; pagination is required.
+- Customer-facing product visibility also depends on the complete category ancestor chain being active and not soft-deleted.
+
+### Product Images
+
+- A product may have multiple images, or no images. If images exist, exactly one is designated primary.
+- Image records store a Laravel Storage path, optional alt text, sort order, and primary flag; image binary data is not stored in MySQL.
+- The database uses a stored generated nullable `primary_product_id` and unique index to enforce at most one primary image per product. Application operations maintain exactly one primary when at least one image exists.
+- When a primary image is deleted and other images remain, the remaining image with the lowest `sort_order` (then lowest `id`) becomes primary.
+- Image reordering and primary-image changes are transactional.
+- Soft-deleting a product preserves its image records and files. Restoring it preserves them as well.
+- Force-deleting a product removes its image records and associated files. File deletion must happen only after the database deletion commits; robust cleanup may be delegated to a queued job/outbox if needed.
+- Product/category force deletion must respect downstream references introduced by Inventory and Orders; irreversible deletion must not erase required operational history.
+
 ## Products and Inventory
 
 - A product may have stock in multiple warehouses; each product/warehouse pair has one stock balance.
