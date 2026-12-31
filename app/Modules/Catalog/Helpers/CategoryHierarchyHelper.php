@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Modules\\Catalog\\Helpers;
+namespace App\Modules\Catalog\Helpers;
 
-use App\\Modules\\Catalog\\Models\\Category;
-use Illuminate\\Validation\\ValidationException;
+use App\Modules\Catalog\Models\Category;
+use Illuminate\Validation\ValidationException;
 
 class CategoryHierarchyHelper
 {
