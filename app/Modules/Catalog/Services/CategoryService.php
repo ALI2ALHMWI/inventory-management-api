@@ -2,6 +2,7 @@
 
 namespace App\Modules\Catalog\Services;
 
+use App\Modules\Catalog\Helpers\CategoryHierarchyHelper;
 use App\Modules\Catalog\Models\Category;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -14,7 +15,7 @@ class CategoryService
         return DB::transaction(function () use ($data) {
 
             if (! empty($data['parent_id'])) {
-                app(\App\Modules\Catalog\Helpers\CategoryHierarchyHelper::class)
+                app(CategoryHierarchyHelper::class)
                     ->lockAndEnsureActive(
                         categoryId: (int) $data['parent_id'],
                         errorField: 'parent_id',
@@ -157,7 +158,7 @@ class CategoryService
             }
 
             if ($lockedCategory->parent_id !== null) {
-                app(\App\Modules\Catalog\Helpers\CategoryHierarchyHelper::class)
+                app(CategoryHierarchyHelper::class)
                     ->lockAndEnsureActive(
                         categoryId: $lockedCategory->parent_id,
                         errorField: 'parent_id',
