@@ -1,13 +1,13 @@
 <?php
 
-namespace Tests\\Feature\\Modules\\Catalog;
+namespace Tests\Feature\Modules\Catalog;
 
-use App\\Modules\\Catalog\\Helpers\\CategoryHierarchyHelper;
-use App\\Modules\\Catalog\\Models\\Category;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
-use Tests\\TestCase;
+use App\Modules\Catalog\Helpers\CategoryHierarchyHelper;
+use App\Modules\Catalog\Models\Category;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
 
 class CategoryHierarchyHelperTest extends TestCase
 {
