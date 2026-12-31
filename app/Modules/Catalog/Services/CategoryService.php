@@ -14,15 +14,11 @@ class CategoryService
         return DB::transaction(function () use ($data) {
 
             if (! empty($data['parent_id'])) {
-                $parent = Category::withTrashed()
-                    ->lockForUpdate()
-                    ->findOrFail($data['parent_id']);
-
-                if ($parent->trashed() || ! $parent->is_active) {
-                    throw ValidationException::withMessages([
-                        'parent_id' => 'The selected parent category must be active and not deleted.',
-                    ]);
-                }
+                app(\\App\\Modules\\Catalog\\Helpers\\CategoryHierarchyHelper::class)
+                    ->lockAndEnsureActive(
+                        categoryId: (int) $data['parent_id'],
+                        errorField: 'parent_id',
+                    );
             }
 
             if (empty($data['slug'])) {
@@ -161,15 +157,11 @@ class CategoryService
             }
 
             if ($lockedCategory->parent_id !== null) {
-                $parent = Category::withTrashed()
-                    ->lockForUpdate()
-                    ->findOrFail($lockedCategory->parent_id);
-
-                if ($parent->trashed() || ! $parent->is_active) {
-                    throw ValidationException::withMessages([
-                        'parent_id' => 'Cannot restore this category because its parent is deleted or inactive.',
-                    ]);
-                }
+                app(\\App\\Modules\\Catalog\\Helpers\\CategoryHierarchyHelper::class)
+                    ->lockAndEnsureActive(
+                        categoryId: $lockedCategory->parent_id,
+                        errorField: 'parent_id',
+                    );
             }
 
             $lockedCategory->restore();
@@ -225,6 +217,8 @@ class CategoryService
                 'name' => 'Unable to generate a slug from the provided name.',
             ]);
         }
+
+        $baseSlug = Str::limit($baseSlug, 180, '');
 
         $slug = $baseSlug;
         $counter = 2;
