@@ -236,9 +236,11 @@ class CategoryService
     {
         $errorInfo = $exception->errorInfo;
 
+        $errorMessage = $errorInfo[2] ?? $exception->getMessage();
+
         return ($errorInfo[0] ?? null) === '23000'
             && (int) ($errorInfo[1] ?? 0) === 1062
-            && str_contains($exception->getMessage(), 'categories_slug_unique');
+            && str_contains($errorMessage, 'categories_slug_unique');
     }
 
     private function generateUniqueSlug(string $value): string

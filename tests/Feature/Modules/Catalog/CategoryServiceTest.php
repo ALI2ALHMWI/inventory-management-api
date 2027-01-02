@@ -10,6 +10,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Tests\TestCase;
 
 class CategoryServiceTest extends TestCase
@@ -43,7 +44,7 @@ class CategoryServiceTest extends TestCase
                 'mysql',
                 $query,
                 [],
-                new \\RuntimeException('Simulated duplicate slug constraint violation.'),
+                new RuntimeException('Simulated duplicate slug constraint violation.'),
             );
 
             $exception->errorInfo = [
