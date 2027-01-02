@@ -925,7 +925,7 @@ class ProductServiceTest extends TestCase
 
     public function test_it_force_deletes_a_product_and_its_images(): void
     {
-        Storage::fake('local');
+        Storage::fake('public');
 
         $category = Category::create([
             'name' => 'Electronics',
@@ -942,8 +942,8 @@ class ProductServiceTest extends TestCase
             'status' => ProductStatus::Active,
         ]);
 
-        Storage::disk('local')->put('products/mouse-1.jpg', 'image content');
-        Storage::disk('local')->put('products/mouse-2.jpg', 'image content');
+        Storage::disk('public')->put('products/mouse-1.jpg', 'image content');
+        Storage::disk('public')->put('products/mouse-2.jpg', 'image content');
 
         $product->images()->createMany([
             [
@@ -1000,7 +1000,7 @@ class ProductServiceTest extends TestCase
 
     public function test_it_does_not_delete_image_files_when_database_transaction_fails(): void
     {
-        Storage::fake('local');
+        Storage::fake('public');
 
         $category = Category::create([
             'name' => 'Electronics',
@@ -1017,7 +1017,7 @@ class ProductServiceTest extends TestCase
             'status' => ProductStatus::Active,
         ]);
 
-        Storage::disk('local')->put('products/mouse.jpg', 'image content');
+        Storage::disk('public')->put('products/mouse.jpg', 'image content');
 
         $product->images()->create([
             'path' => 'products/mouse.jpg',
@@ -1044,7 +1044,7 @@ class ProductServiceTest extends TestCase
             $this->assertSame('Simulated database failure.', $exception->getPrevious()->getMessage());
         }
 
-        Storage::disk('local')->assertExists('products/mouse.jpg');
+        Storage::disk('public')->assertExists('products/mouse.jpg');
 
         $this->assertDatabaseHas('products', [
             'id' => $product->id,
