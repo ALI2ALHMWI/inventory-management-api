@@ -6,7 +6,9 @@ use App\Modules\Catalog\Enums\ProductStatus;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Services\CategoryService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -21,6 +23,49 @@ class CategoryServiceTest extends TestCase
         parent::setUp();
 
         $this->categoryService = new CategoryService;
+    }
+
+    public function test_it_converts_a_slug_unique_constraint_race_into_validation_error(): void
+    {
+        $triggered = false;
+
+        DB::beforeExecuting(function (string $query) use (&$triggered): void {
+            if (
+                $triggered
+                || ! str_starts_with(strtolower(ltrim($query)), 'insert into `categories`')
+            ) {
+                return;
+            }
+
+            $triggered = true;
+
+            $exception = new QueryException(
+                'mysql',
+                $query,
+                [],
+                new \\RuntimeException('Simulated duplicate slug constraint violation.'),
+            );
+
+            $exception->errorInfo = [
+                '23000',
+                1062,
+                'Duplicate entry for key categories_slug_unique',
+            ];
+
+            throw $exception;
+        });
+
+        try {
+            $this->categoryService->create([
+                'name' => 'Electronics',
+                'slug' => 'electronics',
+            ]);
+
+            $this->fail('Expected ValidationException was not thrown.');
+        } catch (ValidationException $exception) {
+            $this->assertTrue($triggered);
+            $this->assertArrayHasKey('slug', $exception->errors());
+        }
     }
 
     public function test_it_creates_a_root_category(): void
