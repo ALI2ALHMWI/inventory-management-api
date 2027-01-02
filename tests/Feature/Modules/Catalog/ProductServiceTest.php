@@ -968,8 +968,8 @@ class ProductServiceTest extends TestCase
             'product_id' => $product->id,
         ]);
 
-        Storage::disk('local')->assertMissing('products/mouse-1.jpg');
-        Storage::disk('local')->assertMissing('products/mouse-2.jpg');
+        Storage::disk('public')->assertMissing('products/mouse-1.jpg');
+        Storage::disk('public')->assertMissing('products/mouse-2.jpg');
     }
 
     public function test_it_force_deletes_a_soft_deleted_product(): void

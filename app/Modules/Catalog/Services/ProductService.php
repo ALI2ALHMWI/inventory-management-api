@@ -317,7 +317,7 @@ class ProductService
 
         foreach ($imagePaths as $path) {
             try {
-                if (! Storage::delete($path)) {
+                if (! Storage::disk('public')->delete($path)) {
                     Log::warning('Failed to delete product image file.', [
                         'product_id' => $product->id,
                         'path' => $path,
