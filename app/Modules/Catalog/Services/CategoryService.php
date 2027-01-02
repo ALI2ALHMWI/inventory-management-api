@@ -4,40 +4,63 @@ namespace App\Modules\Catalog\Services;
 
 use App\Modules\Catalog\Helpers\CategoryHierarchyHelper;
 use App\Modules\Catalog\Models\Category;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class CategoryService
 {
+    private const MAX_AUTO_SLUG_ATTEMPTS = 5;
+
     public function create(array $data): Category
     {
-        return DB::transaction(function () use ($data) {
+        $slugWasGenerated = empty($data['slug']);
 
-            if (! empty($data['parent_id'])) {
-                app(CategoryHierarchyHelper::class)
-                    ->lockAndEnsureActive(
-                        categoryId: (int) $data['parent_id'],
-                        errorField: 'parent_id',
-                    );
+        for ($attempt = 1; $attempt <= self::MAX_AUTO_SLUG_ATTEMPTS; $attempt++) {
+            try {
+                return DB::transaction(function () use ($data, $slugWasGenerated) {
+                    if (! empty($data['parent_id'])) {
+                        app(CategoryHierarchyHelper::class)
+                            ->lockAndEnsureActive(
+                                categoryId: (int) $data['parent_id'],
+                                errorField: 'parent_id',
+                            );
+                    }
+
+                    $slug = $slugWasGenerated
+                        ? $this->generateUniqueSlug($data['name'])
+                        : Str::slug($data['slug']);
+
+                    $this->ensureSlugIsAvailable($slug);
+
+                    return Category::create([
+                        'parent_id' => $data['parent_id'] ?? null,
+                        'name' => $data['name'],
+                        'slug' => $slug,
+                        'is_active' => $data['is_active'] ?? true,
+                    ]);
+                }, attempts: 3);
+            } catch (QueryException $exception) {
+                if (! $this->isSlugUniqueConstraintViolation($exception)) {
+                    throw $exception;
+                }
+
+                if ($slugWasGenerated && $attempt < self::MAX_AUTO_SLUG_ATTEMPTS) {
+                    continue;
+                }
+
+                throw ValidationException::withMessages([
+                    'slug' => $slugWasGenerated
+                        ? 'Unable to generate a unique slug. Please try again.'
+                        : 'The selected slug is already in use.',
+                ]);
             }
+        }
 
-            if (empty($data['slug'])) {
-                $data['slug'] = $this->generateUniqueSlug($data['name']);
-            } else {
-
-                $data['slug'] = Str::slug($data['slug']);
-
-                $this->ensureSlugIsAvailable($data['slug']);
-            }
-
-            return Category::create([
-                'parent_id' => $data['parent_id'] ?? null,
-                'name' => $data['name'],
-                'slug' => $data['slug'],
-                'is_active' => $data['is_active'] ?? true,
-            ]);
-        });
+        throw ValidationException::withMessages([
+            'slug' => 'Unable to generate a unique slug. Please try again.',
+        ]);
     }
 
     public function update(Category $category, array $data): Category
@@ -207,6 +230,15 @@ class CategoryService
 
             $lockedCategory->forceDelete();
         }, attempts: 3);
+    }
+
+    private function isSlugUniqueConstraintViolation(QueryException $exception): bool
+    {
+        $errorInfo = $exception->errorInfo;
+
+        return ($errorInfo[0] ?? null) === '23000'
+            && (int) ($errorInfo[1] ?? 0) === 1062
+            && str_contains($exception->getMessage(), 'categories_slug_unique');
     }
 
     private function generateUniqueSlug(string $value): string
