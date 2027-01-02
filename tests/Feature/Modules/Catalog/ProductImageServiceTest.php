@@ -28,24 +28,24 @@ class ProductImageServiceTest extends TestCase
         $this->productImageService = app(ProductImageService::class);
     }
 
-   private function createProduct(string $sku = 'LAPTOP-001'): Product
-{
-    $category = Category::firstOrCreate(
-        ['slug' => 'electronics'],
-        [
-            'name' => 'Electronics',
-            'is_active' => true,
-        ],
-    );
+    private function createProduct(string $sku = 'LAPTOP-001'): Product
+    {
+        $category = Category::firstOrCreate(
+            ['slug' => 'electronics'],
+            [
+                'name' => 'Electronics',
+                'is_active' => true,
+            ],
+        );
 
-    return Product::create([
-        'category_id' => $category->id,
-        'name' => 'Laptop',
-        'slug' => 'laptop-'.strtolower($sku),
-        'sku' => $sku,
-        'price' => 1000,
-    ]);
-}
+        return Product::create([
+            'category_id' => $category->id,
+            'name' => 'Laptop',
+            'slug' => 'laptop-'.strtolower($sku),
+            'sku' => $sku,
+            'price' => 1000,
+        ]);
+    }
 
     private function addImage(
         Product $product,
